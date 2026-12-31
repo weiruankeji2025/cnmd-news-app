@@ -1,0 +1,9 @@
+*.apk
+*.hap
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+oh_modules/
+.hvigor/
