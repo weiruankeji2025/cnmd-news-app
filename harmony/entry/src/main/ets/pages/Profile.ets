@@ -1,5 +1,5 @@
 /**
- * 个人中心：注册/登录、登录态、网站元素（友链/TG/影视等）与关于。
+ * 个人中心：注册/登录（含 Google/GitHub 社交登录）、登录态、网站元素与关于。
  * 登录态（用户名+应用密码）存在应用沙箱 preferences，退出即清除。
  */
 import { common, Want } from '@kit.AbilityKit';
@@ -9,6 +9,7 @@ import { NewsStore } from '../model/News';
 import {
   UserInfo, registerAccount, loginAccount, fetchMe,
 } from '../utils/AuthApi';
+import { socialLoginUrl, exchangeSocialCode } from '../utils/SocialAuth';
 
 class SiteLink {
   titleZh: string = '';
@@ -61,6 +62,32 @@ struct Profile {
 
   async aboutToAppear(): Promise<void> {
     await this.restoreSession();
+    await this.checkSocialCode();
+  }
+
+  async onPageShow(): Promise<void> {
+    await this.checkSocialCode();
+  }
+
+  async checkSocialCode(): Promise<void> {
+    const code: string =
+      AppStorage.get<string>('socialCode') ?? '';
+    if (code.length === 0 || this.busy) {
+      return;
+    }
+    AppStorage.setOrCreate<string>('socialCode', '');
+    this.busy = true;
+    this.message = '';
+    try {
+      const user: UserInfo = await exchangeSocialCode(code);
+      this.user = user;
+      await this.saveSession(user);
+      this.message = this.english ? 'Logged in.' : '登录成功。';
+    } catch (err) {
+      this.message = this.errorText(err as Object);
+    } finally {
+      this.busy = false;
+    }
   }
 
   async store(): Promise<preferences.Preferences> {
@@ -265,7 +292,6 @@ struct Profile {
 
       Scroll() {
         Column() {
-          // 账号卡
           Column() {
             if (this.user !== null) {
               Text(this.user.displayName)
@@ -361,6 +387,33 @@ struct Profile {
                 .onClick(() => {
                   this.submit();
                 })
+              Text(this.english
+                ? '— or use a social account —'
+                : '— 或使用社交账号 —')
+                .fontSize(13)
+                .fontColor(this.subText())
+                .margin({ top: 18, bottom: 10 })
+                .width('100%')
+                .textAlign(TextAlign.Center)
+              Button(this.english
+                ? 'Log in with Google' : '使用 Google 登录')
+                .width('100%')
+                .height(48)
+                .backgroundColor(this.bg())
+                .fontColor(this.mainText())
+                .onClick(() => {
+                  this.openLink(socialLoginUrl('google'));
+                })
+              Button(this.english
+                ? 'Log in with GitHub' : '使用 GitHub 登录')
+                .width('100%')
+                .height(48)
+                .margin({ top: 10 })
+                .backgroundColor(this.bg())
+                .fontColor(this.mainText())
+                .onClick(() => {
+                  this.openLink(socialLoginUrl('github'));
+                })
             }
             if (this.message.length > 0) {
               Text(this.message)
@@ -411,7 +464,7 @@ struct Profile {
               .fontColor(this.subText())
               .textAlign(TextAlign.Center)
               .margin({ top: 10 })
-            Text('cnmdnews.com · v0.3.0')
+            Text('cnmdnews.com · v0.4.0')
               .fontSize(12)
               .fontColor(this.subText())
               .margin({ top: 8 })
