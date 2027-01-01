@@ -414,6 +414,14 @@ struct Profile {
                 .onClick(() => {
                   this.openLink(socialLoginUrl('github'));
                 })
+              Text(this.english
+                ? 'No account? Tap Register above, or log in with Google / GitHub — first login creates your account automatically.'
+                : '没有账号？点上方「注册」用账号密码注册；使用 Google / GitHub 首次登录会自动建号，无需先注册。')
+                .fontSize(12)
+                .fontColor(this.subText())
+                .margin({ top: 10 })
+                .width('100%')
+                .textAlign(TextAlign.Center)
             }
             if (this.message.length > 0) {
               Text(this.message)
@@ -464,7 +472,7 @@ struct Profile {
               .fontColor(this.subText())
               .textAlign(TextAlign.Center)
               .margin({ top: 10 })
-            Text('cnmdnews.com · v0.4.0')
+            Text('cnmdnews.com · v0.4.1')
               .fontSize(12)
               .fontColor(this.subText())
               .margin({ top: 8 })

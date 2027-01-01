@@ -95,6 +95,12 @@ class AuthActivity : Activity() {
         }
         col.addView(socialButton("使用 Google 登录", "google"))
         col.addView(socialButton("使用 GitHub 登录", "github"))
+        col.addView(TextView(this).apply {
+            text = "没有账号？点下方「去注册」用账号密码注册；使用 Google / GitHub 首次登录会自动建号，无需先注册。"
+            setTextColor(Ui.MUTED); textSize = 12f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, Ui.dp(this@AuthActivity, 2), 0, 0)
+        })
 
         tvSwitch = TextView(this).apply {
             setTextColor(Ui.BRAND); textSize = 14f
