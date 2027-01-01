@@ -1,6 +1,7 @@
 package com.cnmdnews.app
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
@@ -13,7 +14,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.Executors
 
-/** 登录 / 注册(对接 cnmd-app/v1, 插件未装时登录回退 cookie)。 */
+/** 登录 / 注册(对接 cnmd-app/v1, 插件未装时登录回退 cookie)。含 Google/GitHub 社交登录。 */
 class AuthActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
     private var registerMode = false
@@ -73,6 +74,28 @@ class AuthActivity : Activity() {
         }
         col.addView(btnSubmit)
 
+        col.addView(TextView(this).apply {
+            text = "— 或使用社交账号 —"; setTextColor(Ui.MUTED); textSize = 13f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, Ui.dp(this@AuthActivity, 18), 0, Ui.dp(this@AuthActivity, 10))
+        })
+        fun socialButton(label: String, provider: String): Button = Button(this).apply {
+            text = label; isAllCaps = false; textSize = 15f
+            setTextColor(Ui.INK); setBackgroundColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this@AuthActivity, 48)).apply {
+                bottomMargin = Ui.dp(this@AuthActivity, 10)
+            }
+            setOnClickListener {
+                try { SocialAuth.openBrowser(this@AuthActivity, provider) }
+                catch (e: Exception) {
+                    Toast.makeText(this@AuthActivity, "未能打开浏览器", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        col.addView(socialButton("使用 Google 登录", "google"))
+        col.addView(socialButton("使用 GitHub 登录", "github"))
+
         tvSwitch = TextView(this).apply {
             setTextColor(Ui.BRAND); textSize = 14f
             gravity = android.view.Gravity.CENTER
@@ -97,6 +120,35 @@ class AuthActivity : Activity() {
         })
         setContentView(root)
         updateMode()
+        handleSocialDeepLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSocialDeepLink(intent)
+    }
+
+    private fun handleSocialDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "cnmdnews" || data.host != "auth") return
+        val code = data.getQueryParameter("code") ?: return
+        btnSubmit.isEnabled = false
+        btnSubmit.text = "社交登录中…"
+        io.execute {
+            try {
+                val u = SocialAuth.exchange(this, code)
+                runOnUiThread {
+                    Toast.makeText(this, "欢迎,${u.name}", Toast.LENGTH_SHORT).show()
+                    setResult(RESULT_OK); finish()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    btnSubmit.isEnabled = true; updateMode()
+                    Toast.makeText(this, e.message ?: "社交登录失败", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun updateMode() {
