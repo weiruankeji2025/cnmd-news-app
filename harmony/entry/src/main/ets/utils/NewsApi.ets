@@ -8,6 +8,8 @@ import { http } from '@kit.NetworkKit';
 import { NewsPost } from '../model/News';
 
 const API_BASE: string = 'https://www.cnmdnews.com/index.php/wp-json/wp/v2';
+const VIEWS_BASE: string =
+  'https://www.cnmdnews.com/index.php/wp-json/weiruan-stats/v1/views';
 const PAGE_SIZE: number = 20;
 
 interface RenderedText {
@@ -169,6 +171,40 @@ export async function fetchPosts(categoryId: number, page: number,
       result.push(convert(posts[i]));
     }
     return result;
+  } finally {
+    request.destroy();
+  }
+}
+
+interface ViewsResponse {
+  post_id: number;
+  views: number;
+}
+
+/**
+ * 取单篇文章阅读次数（统计插件 weiruan-stats 只读接口，匿名可达，
+ * 2027-01-02 实测：GET .../weiruan-stats/v1/views?post_id=11117
+ * 返回 {"post_id":11117,"views":5}）。
+ * 失败返回 -1，页面不显示，不影响正文。
+ */
+export async function fetchViews(postId: number): Promise<number> {
+  const request: http.HttpRequest = http.createHttp();
+  try {
+    const response: http.HttpResponse = await request.request(
+      VIEWS_BASE + '?post_id=' + postId.toString(), {
+        method: http.RequestMethod.GET,
+        header: { 'Accept': 'application/json' },
+        connectTimeout: 8000,
+        readTimeout: 12000,
+      });
+    if (response.responseCode !== 200) {
+      return -1;
+    }
+    const data: ViewsResponse =
+      JSON.parse(response.result as string) as ViewsResponse;
+    return data.views;
+  } catch (err) {
+    return -1;
   } finally {
     request.destroy();
   }

@@ -4,6 +4,7 @@
  */
 import { router } from '@kit.ArkUI';
 import { NewsPost, NewsStore, categoryName } from '../model/News';
+import { fetchViews } from '../utils/NewsApi';
 
 @Entry
 @Component
@@ -11,6 +12,15 @@ struct Detail {
   @State post: NewsPost | null = NewsStore.selected;
   @State english: boolean = NewsStore.english;
   @State dark: boolean = NewsStore.dark;
+  @State views: number = -1;
+
+  aboutToAppear(): void {
+    if (this.post !== null) {
+      fetchViews(this.post.id).then((count: number) => {
+        this.views = count;
+      });
+    }
+  }
 
   bg(): string {
     return this.dark ? '#121212' : '#FFFFFF';
@@ -96,6 +106,14 @@ struct Detail {
                 .fontSize(13)
                 .fontColor(this.subText())
                 .margin({ left: 10 })
+              if (this.views >= 0) {
+                Text(this.english
+                  ? this.views.toString() + ' views'
+                  : '阅读 ' + this.views.toString() + ' 次')
+                  .fontSize(13)
+                  .fontColor(this.subText())
+                  .margin({ left: 10 })
+              }
             }
             .margin({ top: 10, bottom: 14 })
             if (this.post.imageUrl.length > 0) {
